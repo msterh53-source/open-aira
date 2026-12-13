@@ -1,0 +1,78 @@
+JARVIS - PERSONAL AI ASSISTANT (ANDROID APP BUILD SPECIFICATION)
+
+Build a native Android app called "JARVIS - Personal AI Assistant". Follow this specification exactly, stage by stage, and keep the project compilable after every stage. Do not skip or silently drop any requirement. If something cannot be implemented in this environment, say so explicitly and still provide the code and setup steps.
+
+1) PLATFORM AND PROJECT BASICS
+- Language: Kotlin. UI: Jetpack Compose with Material 3. Single Activity, single module, Compose Navigation.
+- Application ID: com.personal.jarvis. App name: JARVIS.
+- minSdk 27 (Android 8.1). Target the latest stable SDK.
+- Target devices: low-end phones (little RAM, older CPUs, mobile data). Keep the app light: no heavy animations, no background polling, minimal dependencies, lazy lists, efficient recomposition.
+- Full RTL support. Primary language: Urdu (Pakistan). Every user-facing string lives in strings.xml (values-ur as default, values-en for the English option). No hardcoded strings inside composables. Language is switchable in Settings.
+- Light and dark themes that follow the system setting.
+- After each stage, confirm the project compiles and list any errors you fixed.
+
+2) SIX REQUIRED SCREENS (connected with bottom navigation)
+1. Onboarding (first launch): explains in Urdu that cloud AI needs internet and may have quotas or limits; lists the required permissions before asking for them; language selection (Urdu/English); shows AI provider status (Not configured / Connected).
+2. Chat home: message bubbles (RTL aware); send button; gallery attach button; camera button; press-and-hold push-to-talk voice button; visible states for loading, offline, permission denied and API error; a Stop generating button while a response is streaming.
+3. Memory: long-term memory items with create, edit, delete and search; Clear all only behind a confirmation dialog; JSON export and import.
+4. Skills: built-in skills plus user-created skills. A skill is a named, user-editable instruction template and/or a safe in-app action (for example: open a Google search for X, create a reminder). Users can create, edit, delete and run skills.
+5. Reminders: create, edit, delete, with date and time pickers; scheduled through Android APIs; an Urdu explanation of battery optimization limits; reminders survive reboot via a boot receiver where the platform allows.
+6. Settings: language (Urdu/English), theme, provider status, privacy controls, export all data (chat + memory) as JSON, clear chat history, delete stored API key, app info with version and privacy notice.
+
+3) AI ARCHITECTURE (CRITICAL)
+- Define one clean interface, for example:
+interface AiProvider {
+  suspend fun chat(history: List<ChatMessage>): Result<String>
+  suspend fun chatWithImage(history: List<ChatMessage>, image: Bitmap): Result<String>
+}
+- Implement GeminiProvider using the official Firebase AI Logic SDK (the firebase-ai / Gemini API path). Initialize only from real Firebase config (google-services.json). NEVER invent or hardcode a Firebase project ID, API key or any credential in code, BuildConfig, Gradle files, assets or logs.
+- If Firebase is not configured yet, the app must still build and run: show an honest "AI not configured" state in onboarding, chat and settings with step-by-step Urdu instructions for creating a Firebase project and adding google-services.json. Do not pretend the AI is connected.
+- Keep the provider layer pluggable so any HTTPS-based provider can be added later.
+- Optional user-supplied API key flow (only if implemented): warn clearly in Urdu that a key stored on the device can be extracted from a rooted phone; encrypt it with Android Keystore; never log it; provide a delete-key control in Settings.
+- Map all failures to friendly Urdu messages: no internet, timeout, rate limited or quota exceeded, invalid credentials, server error. Show technical detail only in an expandable details section.
+- NEVER fabricate or return sample or fake AI responses. If no provider is configured, say so honestly in the chat UI.
+
+4) VOICE
+- Push-to-talk only: press and hold the mic button; while held, run Android SpeechRecognizer with Urdu (ur-PK) as primary. Request RECORD_AUDIO at the first press, after showing an Urdu rationale dialog.
+- Handle gracefully: recognition service unavailable, permission denied, Urdu not supported on the device (offer English fallback and show a note).
+- TextToSpeech is optional and off by default: a toggle in Settings, always with a stop control; never runs in the background.
+- Forbidden: wake-word listening, hidden recording, any background microphone use.
+
+5) CAMERA AND IMAGES
+- The camera button opens an in-app CameraX preview only after CAMERA permission is granted through a runtime request with an Urdu rationale. If CameraX is unavailable, fall back to the ACTION_IMAGE_CAPTURE system camera intent and document this fallback in the README.
+- After capture, show a preview screen where the user confirms or discards. Send the image to the AI only after the user taps Send, and only if the configured provider supports vision.
+- Also support picking an existing image from the gallery.
+- Forbidden: any background or hidden photo capture.
+
+6) MEMORY AND LOCAL DATA
+- Room/SQLite for chat history, long-term memory, skills and reminders. All database access off the main thread (suspend functions and Flow).
+- Session chat history and explicit long-term memory are separate. Never silently save sensitive user information as memory; memory entries are created explicitly by the user or after explicit confirmation.
+- Provide view, edit, export and delete controls. Do not claim cross-device sync.
+- Data must survive app restarts and updates.
+
+7) WEB SEARCH AND SAFE ACTIONS
+- "Search the web" opens the browser (ACTION_VIEW) with a correctly URL-encoded Google or Bing search URL. Do not claim to read or summarize search results unless you actually integrate and test such an API.
+- Build a safe action registry: a whitelist of actions the assistant may perform, for example open URL, save note to memory, create reminder, open a settings page. Every external action requires explicit user confirmation showing the exact action in Urdu.
+- Forbidden: arbitrary command execution, shell access, silent SMS or email, credential collection, hidden device control.
+
+8) PRIVACY
+- Request CAMERA and RECORD_AUDIO only at the moment of use, never at launch.
+- While the mic or camera is active, show a clear on-screen Urdu indicator (for example "Mic on" / "Camera on").
+- No analytics, ads or telemetry SDKs of any kind.
+- Include a privacy notice screen in Urdu: what is stored locally, what is sent to the AI provider, and what is never done.
+
+9) PACKAGE STRUCTURE
+com.personal.jarvis with: app (MainActivity, application class), ui (screens, components, theme, navigation), data (models, local database, repositories), ai (AiProvider, GeminiProvider, prompt builder, error mapping), voice, camera, memory, skills, reminders, privacy.
+
+10) COMPATIBILITY
+- Guard every newer API with Build.VERSION checks (minSdk 27).
+- Create a notification channel for reminders (Android 8.0+ requirement) with a link to notification settings.
+- Use WorkManager or AlarmManager (setExactAndAllowWhileIdle) for reminders and document Doze and background restrictions in the README.
+
+11) DELIVERABLES AND QUALITY BAR
+- Generate the complete project: Gradle files, manifest, resources (ur and en), all Kotlin sources and README.md.
+- Fix all compile errors before finishing. Run unit tests where the environment allows and report honestly which passed and which failed.
+- README.md must include: how to open and build the project, Firebase setup steps (create project, enable Firebase AI Logic / Gemini, add google-services.json), permissions used and why, build commands, where the APK output goes, known limitations, and a feature status table using exactly these labels: "Implemented and tested", "Implemented but not tested on physical device", "Requires external setup", "Not implemented".
+- If a debug APK can be exported, export it. Never call an AAB an APK.
+- Honesty rules: do not claim this is a PicoClaw port or that it includes the PicoClaw Go engine; do not add NDK or C/C++; do not silently omit requested features; never say "complete" or "production-ready" without evidence.
+- The final report must list: files created, whether the build succeeded, APK path if any, test results and environment, which features still need credentials or a physical device, and known limitations on Android 8.1 and low-memory devices.

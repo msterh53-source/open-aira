@@ -1,0 +1,6 @@
+{
+  "name": "AIRA",
+  "description": "Personal AI Assistant and mobile agent in Urdu and English with offline commands, voice, vision, memory, SKILL.md, MCP, and reminders.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

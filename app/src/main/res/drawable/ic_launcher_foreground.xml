@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Outer orbital ring inside 66dp safe zone -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M54,24 A30,30 0 1,1 53.99,24 Z"
+        android:strokeWidth="4.5"
+        android:strokeColor="#FF2DD4BF" />
+    <!-- Inner AI star / core silhouette -->
+    <path
+        android:fillColor="#FFF8FAFC"
+        android:pathData="M54,32 C55.8,44.2 63.8,52.2 76,54 C63.8,55.8 55.8,63.8 54,76 C52.2,63.8 44.2,55.8 32,54 C44.2,52.2 52.2,44.2 54,32 Z" />
+    <!-- Central precision core dot -->
+    <path
+        android:fillColor="#FF0D9488"
+        android:pathData="M54,48 A6,6 0 1,1 53.99,48 Z" />
+</vector>
